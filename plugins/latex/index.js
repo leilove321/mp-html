@@ -8,6 +8,10 @@ function Latex () {
 
 }
 
+// 内容含中文字符/中文标点时视为普通文本而非公式，
+// 避免将“花$5元，还剩$3元”这类普通 $ 符号误判为 latex 公式
+const hasCJK = (text) => /[\u4e00-\u9fa5，。、；：？！（）《》【】“”‘’…—·]/.test(text || '')
+
 Latex.prototype.onParse = function (node, vm) {
   // $...$包裹的内容为latex公式
   if (!vm.options.editable && node.type === 'text' && node.text.includes('$')) {
@@ -35,15 +39,13 @@ Latex.prototype.onParse = function (node, vm) {
                 children: nodes
               })
             } else {
-              // 块公式
-              const nodes = parse.default(part[i], {
-                displayMode: true
-              })
+              // 块公式：按行内渲染，不换行、不居中，跟随文字流
+              const nodes = parse.default(part[i])
               children.push({
-                name: 'div',
-                attrs: {
-                  style: 'text-align:center'
-                },
+                name: 'span',
+                attrs: {},
+                l: 'T',
+                f: 'display:inline-block',
                 children: nodes
               })
             }
@@ -51,11 +53,11 @@ Latex.prototype.onParse = function (node, vm) {
         }
       } else {
         // 分隔符
-        if (part[i] === '$' && part[i + 2] === '$') {
+        if (part[i] === '$' && part[i + 2] === '$' && !hasCJK(part[i + 1])) {
           // 行内公式
           status = 1
           part[i + 2] = ''
-        } else if (part[i] === '$$' && part[i + 2] === '$$') {
+        } else if (part[i] === '$$' && part[i + 2] === '$$' && !hasCJK(part[i + 1])) {
           // 块公式
           status = 2
           part[i + 2] = ''
