@@ -114,7 +114,10 @@ function decodeEntity (str, amp) {
       // &#123; 形式的实体
       code = parseInt((str[i + 2] === 'x' ? '0' : '') + str.substring(i + 2, j))
       if (!isNaN(code)) {
-        str = str.substr(0, i) + String.fromCharCode(code) + str.substr(j + 1)
+        const value = code > 0xffff && code <= 0x10ffff
+          ? String.fromCharCode(0xd800 + ((code - 0x10000) >> 10), 0xdc00 + ((code - 0x10000) & 0x3ff))
+          : String.fromCharCode(code)
+        str = str.substr(0, i) + value + str.substr(j + 1)
       }
     } else {
       // &nbsp; 形式的实体
@@ -855,16 +858,13 @@ Parser.prototype.popNode = function () {
             } else {
               style += ';justify-content:center'
             }
-            // 设置水平对齐
-            start = style.indexOf('text-align')
-            if (start !== -1) {
-              const val = style.substr(start + 11, 10)
-              if (val.includes('center')) {
-                style += ';justify-content: center'
-              } else if (val.includes('right')) {
-                style += ';justify-content: right'
-              }
-            }
+            // 内容单独放入普通流容器，避免文字和链接分别成为 flex 项
+            td.children = [{
+              name: 'div',
+              attrs: { style: 'width:100%' },
+              children: td.children,
+              c: 1
+            }]
             style = (border ? `;border:${border}px ${borderstyle || 'solid'} ${bordercolor || 'gray'}` + (spacing ? '' : ';border-right:0;border-bottom:0') : '') + (padding ? `;padding:${padding}px` : '') + ';' + style
             // 处理列合并
             if (td.attrs.colspan) {

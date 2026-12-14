@@ -70,10 +70,10 @@
       
       <!-- 富文本 -->
       <!-- #ifdef H5 || ((MP-WEIXIN || MP-QQ || APP-PLUS || MP-360) && VUE2) -->
-      <rich-text v-else-if="!n.c&&(n.l||!handler.isInline(n.name, n.attrs.style))" :id="n.attrs.id" :style="n.f" :user-select="opts[4]" :nodes="[n]" />
+      <rich-text v-else-if="!n.c&&!handler.isInline(n.name, n.attrs.style)" :id="n.attrs.id" :style="n.f" mode="compat" :user-select="opts[4]" :nodes="[n]" />
       <!-- #endif -->
       <!-- #ifndef H5 || ((MP-WEIXIN || MP-QQ || APP-PLUS || MP-360) && VUE2) -->
-      <rich-text v-else-if="!n.c" :id="n.attrs.id" :style="'display:inline;'+n.f" :preview="false" :selectable="opts[4]" :user-select="opts[4]" :nodes="[n]" />
+      <rich-text v-else-if="!n.c" :id="n.attrs.id" :style="'display:inline;'+n.f" mode="compat" :preview="false" :selectable="opts[4]" :user-select="opts[4]" :nodes="[n]" />
       <!-- #endif -->
       <!-- 继续递归 -->
       <view v-else-if="n.c===2" :id="n.attrs.id" :class="'_block _'+n.name+' '+n.attrs.class" :style="n.f+';'+n.attrs.style">
@@ -149,7 +149,7 @@ export default {
 		  handler (nodes) {
         // 列表缩短会刷新整个列表，因此进行空填充
         while (this.nodes.length > nodes.length) {
-			    nodes.push({})
+			    nodes.push({ attrs: {} })
 		    }
         this.nodes = nodes
       },
@@ -164,7 +164,12 @@ export default {
   },
   mounted () {
     this.$nextTick(() => {
+      // #ifdef MP-TOUTIAO
+      for (this.root = this.$scope.selectOwnerComponent().$vm; this.root.$options.name !== 'mp-html'; this.root = this.root.$scope.selectOwnerComponent().$vm);
+      // #endif
+      // #ifndef MP-TOUTIAO
       for (this.root = this.$parent; this.root.$options.name !== 'mp-html'; this.root = this.root.$parent);
+      // #endif
     })
     // #ifdef H5 || APP-PLUS
     if (this.opts[0]) {
